@@ -69,4 +69,28 @@ trocar(src / "game/launch/GameLauncher.kt", "val gameDirPath = version.getGameDi
        '"config", "logs", "crash-reports")\n'
        '            .forEach { File(gameDirPath, it).mkdirs() }\n')
 
+# 5. Icone, logo e nome no topo
+res = raiz / "ZalithLauncher/src/main/res"
+(res / "drawable-nodpi").mkdir(exist_ok=True)
+shutil.copy(aqui / "logo.png", res / "drawable-nodpi/magnus_logo.png")
+shutil.copy(aqui / "icone.png", res / "drawable-nodpi/magnus_icone_frente.png")
+(res / "mipmap-anydpi-v26/magnus_icone.xml").write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+    '    <background android:drawable="@android:color/black" />\n'
+    '    <foreground android:drawable="@drawable/magnus_icone_frente" />\n'
+    '</adaptive-icon>\n', encoding="utf-8")
+trocar(raiz / "ZalithLauncher/src/main/AndroidManifest.xml",
+       'android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/magnus_icone"')
+trocar(main_screen, "text = BuildKeys.LAUNCHER_IDENTIFIER,", "text = BuildKeys.LAUNCHER_NAME,")
+
+# 6. Graficos: o app comeca no Leve
+ajustes = src / "setting/LauncherSettings.kt"
+trocar(ajustes, 'boolSetting("launcherFestivalEffects", true)', 'boolSetting("launcherFestivalEffects", false)')
+trocar(ajustes, 'boolSetting("launcherSwapAnimEnabled", true)',
+       'boolSetting("launcherSwapAnimEnabled", false)\n\n'
+       '    val magnusQualidade = intSetting("magnusQualidade", 0, 0..2)')
+trocar(ajustes, 'intSetting("launcherBackgroundOpacity", 80, 20..100)',
+       'intSetting("launcherBackgroundOpacity", 100, 20..100)')
+
 print("Magnus aplicado com sucesso.")
