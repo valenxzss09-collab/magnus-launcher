@@ -1,0 +1,54 @@
+name: Compilar Magnus
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["magnus/**", ".github/workflows/build.yml"]
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Baixar o codigo do Zalith (versao fixa)
+        run: |
+          git init zalith
+          cd zalith
+          git remote add origin https://github.com/ZalithLauncher/ZalithLauncher2.git
+          git fetch --depth 1 origin 38c3e644389bd7f6659ec62c0234910e9d63f768
+          git checkout FETCH_HEAD
+
+      - name: Aplicar o Magnus
+        run: python3 magnus/aplicar.py zalith
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Preparar Android NDK
+        run: |
+          ndk=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1)
+          if [ -z "$ndk" ] || [ ! -f "$ndk/source.properties" ]; then
+            sdkmanager --install "ndk;27.0.12077973"
+            ndk=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)
+          fi
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+
+      - name: Compilar APK (celular arm64)
+        working-directory: zalith
+        env:
+          OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+        run: |
+          chmod +x gradlew
+          ./gradlew ZalithLauncher:assembleDebug -Darch=arm64
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MagnusLauncher-apk
+          path: zalith/ZalithLauncher/build/outputs/apk/debug/*.apk
